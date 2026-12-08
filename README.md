@@ -419,3 +419,17 @@ there), 400 "Id invalid". Data in the database:
 | S9-R5 | no CORS errors in the browser console         | [app.js#L9](https://github.com/DenisStoicaa/FleetTrack/blob/ecf388595627c7b9cd7be7ed20dd79332174c00d/backend/src/app.js#L9) (cors) | open console |
 | S9-R6 | README Stage 9 section + AI log               | [README.md#L201-L237](https://github.com/DenisStoicaa/FleetTrack/blob/ecf388595627c7b9cd7be7ed20dd79332174c00d/README.md#L201-L237), [ai-log/etapa-09.md](https://github.com/DenisStoicaa/FleetTrack/blob/ecf388595627c7b9cd7be7ed20dd79332174c00d/ai-log/etapa-09.md) | read |
 | S9-R7 | commit "Stage 9" pushed                       | [ecf3885](https://github.com/DenisStoicaa/FleetTrack/commit/ecf388595627c7b9cd7be7ed20dd79332174c00d) | commit history |
+
+## Stage 10 checklist
+
+| ID     | Requirement                                   | Where (permalink) | How to check |
+| ------ | --------------------------------------------- | ----------------- | ------------ |
+| S10-R1 | three tables with primary and foreign keys    | [database/schema.sql#L19-L49](https://github.com/DenisStoicaa/FleetTrack/blob/4d872fd6a50814ba9b9ff4271d411e51f7e773f7/database/schema.sql#L19-L49) | read |
+| S10-R2 | data survives server and container restart    | [docker-compose.yml#L17-L21](https://github.com/DenisStoicaa/FleetTrack/blob/4d872fd6a50814ba9b9ff4271d411e51f7e773f7/docker-compose.yml#L17-L21) (volume `db_data`) | restart, refresh |
+| S10-R3 | list shows the category name via JOIN         | [routes/tiruri.js#L10-L17](https://github.com/DenisStoicaa/FleetTrack/blob/4d872fd6a50814ba9b9ff4271d411e51f7e773f7/backend/src/routes/tiruri.js#L10-L17) (`SELECT_TIR`) | open the list |
+| S10-R4 | add, edit, toggle, delete from the UI         | [TirDetaliuPage.jsx#L72-L92](https://github.com/DenisStoicaa/FleetTrack/blob/4d872fd6a50814ba9b9ff4271d411e51f7e773f7/frontend/src/pages/TirDetaliuPage.jsx#L72-L92), [TirDetaliuPage.jsx#L170-L252](https://github.com/DenisStoicaa/FleetTrack/blob/4d872fd6a50814ba9b9ff4271d411e51f7e773f7/frontend/src/pages/TirDetaliuPage.jsx#L170-L252), [TirForm.jsx](https://github.com/DenisStoicaa/FleetTrack/blob/4d872fd6a50814ba9b9ff4271d411e51f7e773f7/frontend/src/components/TirForm.jsx) | try each |
+| S10-R5 | no SQL built from client values               | [routes/tiruri.js](https://github.com/DenisStoicaa/FleetTrack/blob/4d872fd6a50814ba9b9ff4271d411e51f7e773f7/backend/src/routes/tiruri.js) (all queries use `?`) | search for `${` in queries |
+| S10-R6 | .env not on GitHub, app user is not root      | [.gitignore](https://github.com/DenisStoicaa/FleetTrack/blob/4d872fd6a50814ba9b9ff4271d411e51f7e773f7/.gitignore), [backend/.env.example](https://github.com/DenisStoicaa/FleetTrack/blob/4d872fd6a50814ba9b9ff4271d411e51f7e773f7/backend/.env.example) | repo file list |
+| S10-R7 | compose up starts the DB, down -v resets it   | [docker-compose.yml](https://github.com/DenisStoicaa/FleetTrack/blob/4d872fd6a50814ba9b9ff4271d411e51f7e773f7/docker-compose.yml) | run both |
+| S10-R8 | README Stage 10 section + AI log              | [README.md#L246-L295](https://github.com/DenisStoicaa/FleetTrack/blob/4d872fd6a50814ba9b9ff4271d411e51f7e773f7/README.md#L246-L295), [ai-log/etapa-10.md](https://github.com/DenisStoicaa/FleetTrack/blob/4d872fd6a50814ba9b9ff4271d411e51f7e773f7/ai-log/etapa-10.md) | read |
+| S10-R9 | commit "Stage 10" pushed                      | [4d872fd](https://github.com/DenisStoicaa/FleetTrack/commit/4d872fd6a50814ba9b9ff4271d411e51f7e773f7) | commit history |
