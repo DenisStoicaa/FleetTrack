@@ -270,3 +270,16 @@
   border-color: var(--border-strong);
   background: var(--accent-soft);
 }
+
+/* Istoricul tirului: curse și mentenanță, una lângă alta */
+.istoric {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  gap: 18px;
+  align-items: start;
+  animation: rise 0.5s var(--ease) 0.24s both;
+}
+
+@media (max-width: 600px) {
+  .istoric { grid-template-columns: 1fr; }
+}

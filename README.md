@@ -12,7 +12,7 @@ Dispatchers see every truck in the fleet, its trailer type and whether it is sti
 | trailerType  | fixed values | refrigerated, curtainsider, tanker                           |
 | category     | relation     | Domestic, EU, Non-EU (route type), table `categorii`, may be empty |
 | user         | relation     | the dispatcher who owns the truck record (from stage 11, taken from the JWT) |
-| driver       | text         | extra field: name of the driver                              |
+| driver       | relation     | the driver's name, from table `soferi` (a new name creates the driver) |
 | destination  | text         | extra field: destination city of the current trip            |
 
 Sample data used across all stages (from stage 11, trucks 1–3 belong to Ana and 4–5 to Bogdan):
@@ -37,7 +37,8 @@ cd frontend && npm install && npm run dev    # terminal 2: the app, http://local
 ```
 
 Then open the address printed in the second terminal (http://localhost:5173) and log in with a
-demo account: `ana@fleettrack.local` or `bogdan@fleettrack.local`, password `parola123`.
+demo account: the "Ana" / "Bogdan" buttons on the login page, or `ana@fleettrack.local` /
+`bogdan@fleettrack.local` with password `parola123`.
 The API address is read from `VITE_API_URL` (see `frontend/.env.example`); the default is http://localhost:3001.
 The stage 1–2 static files (HTML mockup, CSS, `tiruri.js`) are kept in `mockup/`.
 
@@ -339,6 +340,55 @@ Checks with curl (Git Bash), with the API running:
     docker compose exec db mariadb -u fleettrack -p fleettrack -t -e "SELECT id, email, parola_hash FROM users"
 
 The stage 10 curl commands above now need `-H "Authorization: Bearer $TOKEN"` for `/tiruri`.
+
+## Extra: drivers, trips, maintenance and 2FA
+
+Added after stage 11. The schema changed, so the database must be recreated:
+`docker compose down -v` and `docker compose up -d`; in `backend/` run `npm install` (adds `qrcode`).
+
+**Database: three more tables** (eight tables in total, all with foreign keys):
+
+| Table        | Columns                                                         | Relation |
+| ------------ | --------------------------------------------------------------- | -------- |
+| `soferi`     | nume, telefon, permis `ENUM('C', 'CE', 'C1E')`; `UNIQUE (user_id, nume)` | belongs to a user (`ON DELETE CASCADE`); `tiruri.sofer_id` points here (`ON DELETE RESTRICT`: a driver with trucks cannot be deleted) |
+| `curse`      | plecare, destinatie, data_plecare, data_sosire, km; `CHECK` sosire ≥ plecare | belongs to a truck (`ON DELETE CASCADE`) |
+| `mentenanta` | data, tip `ENUM('revizie', 'reparatie', 'anvelope', 'itp')`, cost `DECIMAL(10, 2)`, observatii; `CHECK` cost ≥ 0 | belongs to a truck (`ON DELETE CASCADE`) |
+
+`tiruri.driver` (text) became `tiruri.sofer_id`. The API still accepts and returns `driver` as a name:
+`SELECT_TIR` joins `soferi`, and on POST / PATCH the name is turned into an id with
+`INSERT ... ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)` (the driver is created if it does not exist),
+so the form, `tw.json` and the automatic checks of the earlier stages work as before.
+
+**API** (all behind `requireAuth`, every query filtered by `req.user.id`; another user's data gives 404):
+
+- `GET / POST /soferi`, `GET / PATCH / DELETE /soferi/:id` (409 for a duplicate name or a driver with trucks)
+- `GET / POST /tiruri/:id/curse`, `DELETE /tiruri/:id/curse/:cursaId`
+- `GET / POST /tiruri/:id/mentenanta`, `DELETE /tiruri/:id/mentenanta/:lucrareId`
+
+The routes under `/tiruri/:id/...` first check that the truck belongs to the user (`routes/proprietate.js`).
+Dates travel as `AAAA-LL-ZZ` text (`DATE_FORMAT`), costs as numbers.
+
+**Frontend:** a "Șoferi" page (list with the number of trucks, add, edit on the row, delete); the driver
+field of the truck form suggests existing drivers (`<datalist>`); the truck page shows "Istoric curse"
+(total km) and "Mentenanță" (total cost), each with add and delete.
+
+**Demo login buttons:** "Ana" and "Bogdan" on `/login` log in with the demo accounts in one click
+(`data-testid="login-demo-ana"` / `"login-demo-bogdan"`).
+
+**Two-factor authentication (Google Authenticator, optional per account):**
+
+- "Contul meu" (`/cont`) → "Configurează Google Authenticator": `POST /auth/2fa/setup` creates a secret
+  and returns a QR code (`otpauth://totp/...`); 2FA is switched on only after the first correct code
+  (`POST /auth/2fa/activare`), so a bad scan cannot lock the account. Switching it off
+  (`POST /auth/2fa/dezactivare`) needs both the password and a code.
+- Login with 2FA on: `POST /auth/login` answers `{ necesita2fa, tokenTemporar }` (a JWT with
+  `scop: "2fa"`, valid 5 minutes, refused by `requireAuth`); `POST /auth/login/2fa` with the code gives the
+  normal token. Normal tokens carry `scop: "acces"`.
+- `backend/src/totp.js` implements TOTP (RFC 6238: HMAC-SHA1, 30 s, 6 digits, ±1 step for clock drift),
+  checked against the RFC test vectors. A code cannot be used twice (`users.totp_ultimul_pas`), codes are
+  compared in constant time, and after 5 wrong codes the account gets 429 for 5 minutes.
+- Trade-offs: the TOTP secret is stored in plain text in `users.totp_secret` (a real app would encrypt
+  it), and the attempt counter lives in memory (it resets when the server restarts).
 
 ## Status
 

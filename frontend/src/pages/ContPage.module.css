@@ -1,0 +1,170 @@
+/* Pagina contului: profilul și autentificarea în doi pași */
+.page {
+  display: grid;
+  gap: 18px;
+  max-width: 720px;
+}
+
+.title { margin: 4px 0 0; font-size: 2.2rem; }
+
+.profil {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #16171b;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.nume { margin: 0; font-size: 1.15rem; font-weight: 700; }
+.email { margin: 2px 0 0; color: var(--muted); font-size: 0.9rem; }
+
+.card { display: grid; gap: 16px; }
+
+.cardHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.cardHead h2 { margin: 0; font-size: 1.3rem; }
+
+.stare {
+  flex-shrink: 0;
+  padding: 5px 12px;
+  border-radius: var(--pill);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.activ {
+  border-color: color-mix(in srgb, var(--done) 40%, transparent);
+  background: var(--done-soft);
+  color: var(--done);
+}
+
+.ok {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--done-soft);
+  color: var(--text);
+}
+
+.form {
+  display: grid;
+  gap: 12px;
+  max-width: 360px;
+}
+
+.form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.form input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.94rem;
+}
+
+.form input:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.form .cod {
+  font-family: var(--font-mono);
+  font-size: 1.3rem;
+  letter-spacing: 0.3em;
+  text-align: center;
+}
+
+.form :global(.error) { margin: 0; font-size: 0.88rem; }
+
+.setup { display: grid; gap: 16px; }
+
+.pasi {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.qrRand {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+/* fundal alb și în tema întunecată: telefonul citește mai sigur un QR negru pe alb */
+.qr {
+  width: 180px;
+  height: 180px;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  background: #fff;
+  border: 1px solid var(--border);
+}
+
+.manual { flex: 1; min-width: 220px; }
+.manual p { margin: 0 0 8px; color: var(--muted); font-size: 0.86rem; }
+
+.manual code {
+  display: inline-block;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  letter-spacing: 0.06em;
+  word-break: break-all;
+}
+
+.butoane { display: flex; gap: 10px; }
+
+.secundar,
+.pericol {
+  padding: 9px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.secundar:hover { background: var(--surface-2); }
+
+.pericol { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
+.pericol:hover { background: var(--danger-soft); }
+.pericol:disabled { opacity: 0.6; cursor: progress; }

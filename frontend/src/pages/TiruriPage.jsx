@@ -8,7 +8,7 @@ import TirForm from "../components/TirForm.jsx";
 import Toasts from "../components/Toasts.jsx";
 import CountUp from "../components/CountUp.jsx";
 import HartaFlotei from "../components/HartaFlotei.jsx";
-import { createTir, deleteTir, fetchCategorii, fetchTiruri, updateTir } from "../api.js";
+import { createTir, deleteTir, fetchCategorii, fetchSoferi, fetchTiruri, updateTir } from "../api.js";
 import { REMORCI, ICONITE_REMORCA } from "../constants.js";
 import { numarSiModel } from "../format.js";
 import { formatKm, rezumatTraseu } from "../traseu.js";
@@ -35,6 +35,7 @@ export default function TiruriPage() {
   // Lista pornește goală: datele vin de la server (API-ul Express din backend/)
   const [tiruri, setTiruri] = useState([]);
   const [categorii, setCategorii] = useState([]); // pentru select-ul „Rută” din formular
+  const [soferi, setSoferi] = useState([]); // sugestiile pentru câmpul „Șofer”
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   // tirul deschis pe hartă: doar id-ul, datele se iau mereu din listă
@@ -62,10 +63,15 @@ export default function TiruriPage() {
     async function load() {
       try {
         // cele două cereri pleacă în paralel
-        const [dateTiruri, dateCategorii] = await Promise.all([fetchTiruri(), fetchCategorii()]);
+        const [dateTiruri, dateCategorii, dateSoferi] = await Promise.all([
+          fetchTiruri(),
+          fetchCategorii(),
+          fetchSoferi(),
+        ]);
         if (!ignore) {
           setTiruri(dateTiruri);
           setCategorii(dateCategorii);
+          setSoferi(dateSoferi);
         }
       } catch (err) {
         if (!ignore) setError(`Nu am putut încărca flota: ${err.message}. Rulează npm run dev în backend/?`);
@@ -120,6 +126,10 @@ export default function TiruriPage() {
   async function handleAdd(tir) {
     const creat = await createTir(tir); // serverul întoarce tirul cu id
     setTiruri((prev) => [...prev, creat]);
+    // un șofer nou, scris prima dată în formular, apare și în sugestii
+    if (!soferi.some((s) => s.id === creat.sofer_id)) {
+      fetchSoferi().then(setSoferi).catch(() => {});
+    }
     anunta(`${numarSiModel(creat.name)[0]} a fost adăugat în flotă`, "ok");
   }
 
@@ -353,7 +363,7 @@ export default function TiruriPage() {
               <p className="panel-hint">Apare în flotă după ce serverul confirmă salvarea.</p>
             </div>
           </div>
-          <TirForm categorii={categorii} onSubmit={handleAdd} />
+          <TirForm categorii={categorii} soferi={soferi} onSubmit={handleAdd} />
         </section>
       </aside>
 

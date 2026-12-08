@@ -36,6 +36,7 @@ function valoriDin(tir) {
 
 export default function TirForm({
   categorii = [],
+  soferi = [], // șoferii existenți, propuși la scrierea numelui
   initial = GOL,
   onSubmit,
   submitLabel = "Adaugă tirul",
@@ -187,8 +188,16 @@ export default function TirForm({
           placeholder="Ex: Ana Marinescu"
           maxLength={TEXT_MAX}
           aria-invalid={campGresit === "driver"}
+          list="soferi-existenti"
+          autoComplete="off"
           data-testid="form-driver"
         />
+        {/* sugestii din tabela soferi; un nume nou creează un șofer nou */}
+        <datalist id="soferi-existenti">
+          {soferi.map((s) => (
+            <option key={s.id} value={s.nume} />
+          ))}
+        </datalist>
       </label>
 
       <label>

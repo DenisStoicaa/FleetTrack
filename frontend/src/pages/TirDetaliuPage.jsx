@@ -6,7 +6,9 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import TirForm from "../components/TirForm.jsx";
 import TirTraseu from "../components/TirTraseu.jsx";
-import { deleteTir, fetchCategorii, fetchTir, updateTir } from "../api.js";
+import TirCurse from "../components/TirCurse.jsx";
+import TirMentenanta from "../components/TirMentenanta.jsx";
+import { deleteTir, fetchCategorii, fetchSoferi, fetchTir, updateTir } from "../api.js";
 import {
   ETICHETE_CATEGORIE,
   ETICHETE_REMORCA,
@@ -22,6 +24,7 @@ export default function TirDetaliuPage() {
   const navigate = useNavigate();
   const [tir, setTir] = useState(null);
   const [categorii, setCategorii] = useState([]);
+  const [soferi, setSoferi] = useState([]);
   const [editare, setEditare] = useState(false); // afișare sau formular
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -33,11 +36,12 @@ export default function TirDetaliuPage() {
   useEffect(() => {
     let ignore = false;
     // tirul și categoriile (pentru select-ul din formular) pleacă în paralel
-    Promise.all([fetchTir(id), fetchCategorii()])
-      .then(([dateTir, dateCategorii]) => {
+    Promise.all([fetchTir(id), fetchCategorii(), fetchSoferi()])
+      .then(([dateTir, dateCategorii, dateSoferi]) => {
         if (!ignore) {
           setTir(dateTir);
           setCategorii(dateCategorii);
+          setSoferi(dateSoferi);
           setError(null); // o eroare de la un id anterior nu mai este valabilă
         }
       })
@@ -78,6 +82,10 @@ export default function TirDetaliuPage() {
     }
     setTir(actualizat);
     setEditare(false);
+    // un șofer nou, scris prima dată în formular, apare și în sugestii
+    if (!soferi.some((s) => s.id === actualizat.sofer_id)) {
+      fetchSoferi().then(setSoferi).catch(() => {});
+    }
     setEroareSalvare(null);
   }
 
@@ -173,6 +181,7 @@ export default function TirDetaliuPage() {
               {/* același formular ca la adăugare, pornit cu valorile tirului */}
               <TirForm
                 categorii={categorii}
+                soferi={soferi}
                 initial={tir}
                 onSubmit={handleSave}
                 submitLabel="Salvează"
@@ -256,6 +265,12 @@ export default function TirDetaliuPage() {
           <h2 id="harta-titlu" className={styles.mapTitle}>Poziția pe hartă</h2>
           <TirTraseu key={`${tir.arrived}-${tir.destination}`} tir={tir} />
         </section>
+      </div>
+
+      {/* istoricul tirului: tabelele curse și mentenanta */}
+      <div className={styles.istoric}>
+        <TirCurse tirId={tir.id} />
+        <TirMentenanta tirId={tir.id} />
       </div>
     </section>
   );

@@ -1,6 +1,6 @@
 // Cadrul comun tuturor paginilor: bara laterală (marca, navigația, ceasul dispeceratului,
 // tema, dispecerul autentificat) și subsolul. Pagina curentă se desenează în locul lui <Outlet />.
-import { useEffect, useState } from "react";
+import { startTransition, useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { initiale } from "../format.js";
@@ -45,9 +45,12 @@ export default function Layout() {
     }
   }
 
+  // React Router schimbă adresa într-o tranziție; ieșirea din cont intră în aceeași
+  // tranziție, ca ProtectedRoute să nu vadă pagina curentă fără utilizator și să nu o
+  // rețină (altfel următorul dispecer care intră ar ajunge pe pagina celui care a ieșit)
   function handleLogout() {
-    logout();
-    navigate("/login");
+    navigate("/login", { replace: true });
+    startTransition(() => logout());
   }
 
   return (
@@ -70,6 +73,18 @@ export default function Layout() {
             <NavLink to="/" end className={navClass}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>
               Flotă
+            </NavLink>
+          )}
+          {user && (
+            <NavLink to="/soferi" className={navClass}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
+              Șoferi
+            </NavLink>
+          )}
+          {user && (
+            <NavLink to="/cont" className={navClass}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /><path d="M9 12l2 2 4-4" /></svg>
+              Contul meu
             </NavLink>
           )}
           <NavLink to="/despre" className={navClass}>
@@ -95,7 +110,12 @@ export default function Layout() {
           <div className={styles.user}>
             <span className={styles.userAvatar} aria-hidden="true">{initiale(user.nume)}</span>
             <span className={styles.userText}>
-              <span className={styles.userName} data-testid="user-name">{user.nume}</span>
+              <span className={styles.userName} data-testid="user-name">
+                {user.nume}
+                {user.doiFactori && (
+                  <span className={styles.badge2fa} title="Autentificare în doi pași activă">2FA</span>
+                )}
+              </span>
               <span className={styles.userEmail}>{user.email}</span>
             </span>
             <button

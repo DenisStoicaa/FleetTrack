@@ -32,3 +32,19 @@ export const FOTO_REMORCA = {
   curtainsider: "/photos/truck-curtainsider.jpg",
   tanker: "/photos/truck-tanker.jpg",
 };
+
+// Categoriile de permis ale șoferilor (aceleași ca ENUM-ul din schema.sql)
+export const PERMISE = [
+  { value: "CE", label: "CE (camion + remorcă)" },
+  { value: "C", label: "C (camion)" },
+  { value: "C1E", label: "C1E (camion mic + remorcă)" },
+];
+
+// Tipurile de lucrări de mentenanță (aceleași ca ENUM-ul din schema.sql)
+export const TIPURI_MENTENANTA = [
+  { value: "revizie", label: "Revizie" },
+  { value: "reparatie", label: "Reparație" },
+  { value: "anvelope", label: "Anvelope" },
+  { value: "itp", label: "ITP" },
+];
+export const ETICHETE_MENTENANTA = Object.fromEntries(TIPURI_MENTENANTA.map((t) => [t.value, t.label]));

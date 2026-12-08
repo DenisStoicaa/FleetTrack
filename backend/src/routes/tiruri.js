@@ -1,18 +1,27 @@
 import { Router } from "express";
 import { pool } from "../db.js";
 import { parseId, valideazaTir } from "../validation.js";
+import { idSofer } from "./soferi.js";
+import curseRouter from "./curse.js";
+import mentenantaRouter from "./mentenanta.js";
 
 const router = Router();
+
+// Istoricul curselor și mentenanța unui tir: /tiruri/:id/curse, /tiruri/:id/mentenanta
+router.use("/:id/curse", curseRouter);
+router.use("/:id/mentenanta", mentenantaRouter);
 
 // Regula de proprietate: fiecare interogare filtrează după req.user.id,
 // adică după id-ul din token, niciodată după un user_id trimis de client.
 
-// JOIN cu categorii, ca răspunsul să conțină și numele rutei.
-// c.nume AS category: frontendul afișează în continuare tir.category ("EU", ...).
+// JOIN cu categorii, ca răspunsul să conțină și numele rutei, și cu soferi, pentru
+// numele șoferului. c.nume AS category și s.nume AS driver: frontendul afișează în
+// continuare tir.category ("EU", ...) și tir.driver, ca înainte.
 const SELECT_TIR = `
-  SELECT t.id, t.name, t.driver, t.destination, t.trailerType, t.arrived,
-         t.categorie_id, c.nume AS category, t.created_at
+  SELECT t.id, t.name, s.nume AS driver, t.sofer_id, t.destination, t.trailerType,
+         t.arrived, t.categorie_id, c.nume AS category, t.created_at
   FROM tiruri t
+  JOIN soferi s ON s.id = t.sofer_id
   LEFT JOIN categorii c ON c.id = t.categorie_id
 `;
 
@@ -65,15 +74,17 @@ router.post("/", async (req, res) => {
   if (erori.length > 0) {
     return res.status(400).json({ error: erori.join("; ") });
   }
+  // șoferul se dă după nume: dacă dispecerul nu îl are încă, se adaugă în tabela soferi
+  const soferId = await idSofer(req.user.id, date.driver);
   // Semnele de întrebare țin datele în afara textului SQL: fără SQL injection
   const [result] = await pool.query(
-    `INSERT INTO tiruri (user_id, categorie_id, name, driver, destination, trailerType, arrived)
+    `INSERT INTO tiruri (user_id, categorie_id, sofer_id, name, destination, trailerType, arrived)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
     [
       req.user.id,
       date.categorie_id,
+      soferId,
       date.name,
-      date.driver,
       date.destination,
       date.trailerType,
       date.arrived,
@@ -90,6 +101,11 @@ router.patch("/:id", async (req, res) => {
   const { erori, date } = valideazaTir(req.body ?? {}, { partial: true });
   if (erori.length > 0) {
     return res.status(400).json({ error: erori.join("; ") });
+  }
+  // numele șoferului devine sofer_id (șoferul se creează dacă nu există)
+  if (date.driver !== undefined) {
+    date.sofer_id = await idSofer(req.user.id, date.driver);
+    delete date.driver;
   }
   // numele coloanelor vin din cheile acceptate de valideazaTir, nu din ce trimite clientul
   const coloane = Object.keys(date);

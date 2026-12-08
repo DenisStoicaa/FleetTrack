@@ -9,6 +9,8 @@ import TirDetaliuPage from "./pages/TirDetaliuPage.jsx";
 import DesprePage from "./pages/DesprePage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
+import SoferiPage from "./pages/SoferiPage.jsx";
+import ContPage from "./pages/ContPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 
 export default function App() {
@@ -25,6 +27,9 @@ export default function App() {
           <Route path="/" element={<TiruriPage />} />
           {/* ruta de detaliu: /<resource>/:id, cu resource din tw.json ("tiruri") */}
           <Route path="/tiruri/:id" element={<TirDetaliuPage />} />
+          <Route path="/soferi" element={<SoferiPage />} />
+          {/* datele contului și autentificarea în doi pași (Google Authenticator) */}
+          <Route path="/cont" element={<ContPage />} />
         </Route>
 
         {/* orice altă adresă */}

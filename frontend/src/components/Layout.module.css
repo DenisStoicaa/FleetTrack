@@ -146,6 +146,18 @@
 .userName { font-weight: 700; font-size: 0.9rem; color: #fff; }
 .userEmail { font-size: 0.74rem; color: var(--muted); }
 
+.badge2fa {
+  margin-left: 6px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgb(18 161 80 / 0.22);
+  color: #5fd38d;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  vertical-align: 2px;
+}
+
 .logout {
   grid-column: 1 / -1;
   display: inline-flex;

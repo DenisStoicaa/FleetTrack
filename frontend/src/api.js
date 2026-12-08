@@ -76,6 +76,30 @@ export function fetchMe() {
   return request("/auth/me");
 }
 
+// POST /auth/login/2fa: al doilea pas, cu codul din Google Authenticator ({ token, user })
+export function login2fa(tokenTemporar, cod) {
+  return request("/auth/login/2fa", {
+    method: "POST",
+    body: JSON.stringify({ tokenTemporar, cod }),
+  });
+}
+
+// 2FA pentru contul curent: secret + cod QR, confirmarea primului cod, oprirea
+export function setup2fa() {
+  return request("/auth/2fa/setup", { method: "POST" });
+}
+
+export function activeaza2fa(cod) {
+  return request("/auth/2fa/activare", { method: "POST", body: JSON.stringify({ cod }) });
+}
+
+export function dezactiveaza2fa(parola, cod) {
+  return request("/auth/2fa/dezactivare", {
+    method: "POST",
+    body: JSON.stringify({ parola, cod }),
+  });
+}
+
 // GET /tiruri: lista întreagă a flotei
 export function fetchTiruri() {
   return request("/tiruri");
@@ -107,4 +131,47 @@ export function deleteTir(id) {
 // GET /categorii: tipurile de rută (Domestic, EU, Non-EU) din tabela categorii
 export function fetchCategorii() {
   return request("/categorii");
+}
+
+// Șoferii dispecerului: /soferi
+export function fetchSoferi() {
+  return request("/soferi");
+}
+
+export function createSofer(sofer) {
+  return request("/soferi", { method: "POST", body: JSON.stringify(sofer) });
+}
+
+export function updateSofer(id, changes) {
+  return request(`/soferi/${id}`, { method: "PATCH", body: JSON.stringify(changes) });
+}
+
+export function deleteSofer(id) {
+  return request(`/soferi/${id}`, { method: "DELETE" });
+}
+
+// Istoricul curselor unui tir: /tiruri/:id/curse
+export function fetchCurse(tirId) {
+  return request(`/tiruri/${tirId}/curse`);
+}
+
+export function createCursa(tirId, cursa) {
+  return request(`/tiruri/${tirId}/curse`, { method: "POST", body: JSON.stringify(cursa) });
+}
+
+export function deleteCursa(tirId, id) {
+  return request(`/tiruri/${tirId}/curse/${id}`, { method: "DELETE" });
+}
+
+// Reviziile și reparațiile unui tir: /tiruri/:id/mentenanta
+export function fetchMentenanta(tirId) {
+  return request(`/tiruri/${tirId}/mentenanta`);
+}
+
+export function createLucrare(tirId, lucrare) {
+  return request(`/tiruri/${tirId}/mentenanta`, { method: "POST", body: JSON.stringify(lucrare) });
+}
+
+export function deleteLucrare(tirId, id) {
+  return request(`/tiruri/${tirId}/mentenanta/${id}`, { method: "DELETE" });
 }

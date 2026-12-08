@@ -26,8 +26,19 @@ export function AuthProvider({ children }) {
       .finally(() => setVerificare(false));
   }, [logout]);
 
+  // Primul pas: email și parolă. La un cont cu 2FA serverul nu dă încă token-ul,
+  // ci un token temporar, iar pagina cere codul din Google Authenticator.
   async function login(email, parola) {
-    const { token, user } = await api.login(email, parola);
+    const rez = await api.login(email, parola);
+    if (rez.necesita2fa) return { necesita2fa: true, tokenTemporar: rez.tokenTemporar };
+    api.setToken(rez.token);
+    setUser(rez.user);
+    return { necesita2fa: false };
+  }
+
+  // Al doilea pas: codul de 6 cifre
+  async function verifica2fa(tokenTemporar, cod) {
+    const { token, user } = await api.login2fa(tokenTemporar, cod);
     api.setToken(token);
     setUser(user);
   }
@@ -39,7 +50,8 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, verificare, login, register, logout }}>
+    // setUser: pagina contului actualizează starea 2FA fără o nouă autentificare
+    <AuthContext.Provider value={{ user, verificare, login, verifica2fa, register, logout, setUser }}>
       {children}
     </AuthContext.Provider>
   );

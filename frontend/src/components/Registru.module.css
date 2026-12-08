@@ -1,0 +1,150 @@
+/* Stiluri comune pentru listele mici de pe fișe: șoferi, curse, mentenanță.
+   Un tabel compact, un formular pe un rând și butoane discrete. */
+.registru {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.head h2 { margin: 0; font-size: 1.2rem; }
+
+.rezumat {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  align-items: end;
+  padding: 12px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.form label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.lat { grid-column: 1 / -1; }
+
+.form input,
+.form select,
+.tabel input,
+.tabel select {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+}
+
+.form input:focus-visible,
+.form select:focus-visible,
+.tabel input:focus-visible,
+.tabel select:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.adauga {
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #16171b;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.adauga:hover:not(:disabled) { background: var(--accent-strong); color: #fff; }
+.adauga:disabled { opacity: 0.6; cursor: progress; }
+
+.registru :global(.error) { margin: 0; font-size: 0.86rem; }
+
+.scroll { overflow-x: auto; }
+
+.tabel {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.tabel th {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--faint);
+}
+
+.tabel td {
+  padding: 10px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.tabel tr:last-child td { border-bottom: 0; }
+
+.num,
+.tabel th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.muted { color: var(--muted); }
+.mic { display: block; font-size: 0.78rem; color: var(--muted); }
+
+.actiuni {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.btnMic {
+  padding: 5px 9px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btnMic:hover { background: var(--surface-2); color: var(--text); }
+.sterge:hover { background: var(--danger-soft); color: var(--danger); }
+
+.gol {
+  margin: 0;
+  padding: 18px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
