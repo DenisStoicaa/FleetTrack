@@ -1,0 +1,122 @@
+/* Paginile de autentificare și de cont nou: fotografie în stânga, formularul în dreapta */
+.wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 0;
+  overflow: hidden;
+}
+
+.photo {
+  position: relative;
+  min-height: 460px;
+  background: #111;
+}
+
+.photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 45%, rgb(0 0 0 / 0.75));
+}
+
+.photo p {
+  position: absolute;
+  z-index: 1;
+  left: 24px;
+  right: 24px;
+  bottom: 22px;
+  margin: 0;
+  color: #fff;
+  font-family: var(--font-display);
+  font-stretch: 112%;
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 36px 36px 32px;
+}
+
+.title {
+  margin: 4px 0 20px;
+  font-size: 1.8rem;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.form input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.94rem;
+  font-weight: 500;
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+}
+
+.form input:hover { border-color: var(--border-strong); }
+
+.form input::placeholder { color: var(--faint); font-weight: 400; }
+
+.form input:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  background-color: var(--surface);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.form :global(.error) { margin: 0; font-size: 0.88rem; }
+
+.form :global(.btn-primary) { margin-top: 4px; justify-content: center; }
+
+.alt {
+  margin: 18px 0 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.alt a { color: var(--accent-strong); font-weight: 600; }
+
+.demo {
+  margin: 8px 0 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.demo code { font-family: var(--font-mono); font-size: 0.8rem; color: var(--text); }
+
+@media (max-width: 760px) {
+  .wrap { grid-template-columns: 1fr; }
+  .photo { min-height: 160px; }
+  .body { padding: 24px 20px; }
+}

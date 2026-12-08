@@ -25,8 +25,8 @@ const FUNCTII = [
   },
 ];
 
-const STACK = ["React", "Vite", "React Router", "CSS Modules", "Node.js", "Express", "MariaDB", "Docker"];
-const URMEAZA = ["Conturi de utilizator", "JWT"];
+const STACK = ["React", "Vite", "React Router", "CSS Modules", "Node.js", "Express", "MariaDB", "Docker", "JWT", "bcrypt"];
+const URMEAZA = ["Docker Compose pentru toată aplicația"];
 
 export default function DesprePage() {
   return (

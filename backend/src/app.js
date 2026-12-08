@@ -2,6 +2,8 @@ import express from "express";
 import cors from "cors";
 import tiruriRouter from "./routes/tiruri.js";
 import categoriiRouter from "./routes/categorii.js";
+import authRouter from "./routes/auth.js";
+import { requireAuth } from "./middleware/auth.js";
 
 const app = express();
 
@@ -16,7 +18,12 @@ app.get("/health", (req, res) => {
   res.json({ status: "ok" });
 });
 
-app.use("/tiruri", tiruriRouter);
+// Înregistrare, autentificare, utilizatorul curent
+app.use("/auth", authRouter);
+
+// Tot ce e sub /tiruri cere un token valid; requireAuth pune req.user
+app.use("/tiruri", requireAuth, tiruriRouter);
+// Tipurile de rută sunt aceleași pentru toți, deci rămân publice
 app.use("/categorii", categoriiRouter);
 
 // Rută necunoscută

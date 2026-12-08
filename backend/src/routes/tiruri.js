@@ -4,8 +4,8 @@ import { parseId, valideazaTir } from "../validation.js";
 
 const router = Router();
 
-// Etapa 10: dispecer demo fix. În Etapa 11 este înlocuit cu id-ul din token.
-const DEMO_USER_ID = 1;
+// Regula de proprietate: fiecare interogare filtrează după req.user.id,
+// adică după id-ul din token, niciodată după un user_id trimis de client.
 
 // JOIN cu categorii, ca răspunsul să conțină și numele rutei.
 // c.nume AS category: frontendul afișează în continuare tir.category ("EU", ...).
@@ -36,7 +36,7 @@ async function loadTir(req, res) {
     res.status(400).json({ error: "Id invalid" });
     return null;
   }
-  const tir = await getTir(id, DEMO_USER_ID);
+  const tir = await getTir(id, req.user.id);
   if (!tir) {
     res.status(404).json({ error: "Tirul nu există" });
     return null;
@@ -48,7 +48,7 @@ async function loadTir(req, res) {
 router.get("/", async (req, res) => {
   const [rows] = await pool.query(
     `${SELECT_TIR} WHERE t.user_id = ? ORDER BY t.id ASC`,
-    [DEMO_USER_ID]
+    [req.user.id]
   );
   res.json(rows.map(mapTir));
 });
@@ -70,7 +70,7 @@ router.post("/", async (req, res) => {
     `INSERT INTO tiruri (user_id, categorie_id, name, driver, destination, trailerType, arrived)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
     [
-      DEMO_USER_ID,
+      req.user.id,
       date.categorie_id,
       date.name,
       date.driver,
@@ -80,7 +80,7 @@ router.post("/", async (req, res) => {
     ]
   );
   // se întoarce ce este în baza de date (cu numele categoriei), nu ce s-a trimis
-  res.status(201).json(await getTir(result.insertId, DEMO_USER_ID));
+  res.status(201).json(await getTir(result.insertId, req.user.id));
 });
 
 // PATCH /tiruri/:id (modificare parțială)
@@ -99,9 +99,9 @@ router.patch("/:id", async (req, res) => {
   const set = coloane.map((col) => `${col} = ?`).join(", ");
   await pool.query(
     `UPDATE tiruri SET ${set} WHERE id = ? AND user_id = ?`,
-    [...coloane.map((col) => date[col]), tir.id, DEMO_USER_ID]
+    [...coloane.map((col) => date[col]), tir.id, req.user.id]
   );
-  res.json(await getTir(tir.id, DEMO_USER_ID));
+  res.json(await getTir(tir.id, req.user.id));
 });
 
 // DELETE /tiruri/:id
@@ -110,7 +110,7 @@ router.delete("/:id", async (req, res) => {
   if (!tir) return;
   await pool.query("DELETE FROM tiruri WHERE id = ? AND user_id = ?", [
     tir.id,
-    DEMO_USER_ID,
+    req.user.id,
   ]);
   res.status(204).end();
 });

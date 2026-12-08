@@ -109,6 +109,66 @@
 
 .active svg { color: var(--accent); opacity: 1; }
 
+/* Etapa 11: dispecerul autentificat și butonul de ieșire */
+.user {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 10px;
+  margin-top: auto;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.025);
+}
+
+.userAvatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #16171b;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.userText { display: flex; flex-direction: column; min-width: 0; }
+
+.userName,
+.userEmail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.userName { font-weight: 700; font-size: 0.9rem; color: #fff; }
+.userEmail { font-size: 0.74rem; color: var(--muted); }
+
+.logout {
+  grid-column: 1 / -1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 9px;
+  background: transparent;
+  color: #e6e7ea;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.logout:hover { background: rgb(255 255 255 / 0.08); border-color: rgb(255 255 255 / 0.3); }
+
+/* cu un dispecer autentificat, ceasul vine imediat sub el */
+.user + .clock { margin-top: 0; }
+
 .clock {
   margin-top: auto;
   padding: 14px;
@@ -214,7 +274,8 @@
     border-bottom: 1px solid rgb(255 255 255 / 0.06);
   }
 
-  .logoSub, .clock { display: none; }
+  .logoSub, .clock, .userText, .userAvatar { display: none; }
+  .user { display: block; padding: 0; border: 0; background: none; margin-top: 0; }
   .mark { width: 34px; height: 34px; font-size: 1.05rem; }
 
   .nav { flex-direction: row; margin-left: auto; }
@@ -222,7 +283,7 @@
   .active::before { left: 10px; right: 10px; top: auto; bottom: -11px; width: auto; height: 3px; border-radius: 3px 3px 0 0; }
 
   .theme { grid-template-columns: auto auto; }
-  .themeLabel { display: none; }
+  .themeLabel, .logoutLabel { display: none; }
 
   .main { padding: 20px 16px 36px; }
   .footer { padding: 16px; }

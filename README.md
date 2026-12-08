@@ -11,11 +11,11 @@ Dispatchers see every truck in the fleet, its trailer type and whether it is sti
 | arrived      | boolean      | toggled from the list: in transit (false) / arrived (true), default false |
 | trailerType  | fixed values | refrigerated, curtainsider, tanker                           |
 | category     | relation     | Domestic, EU, Non-EU (route type), table `categorii`, may be empty |
-| user         | relation     | the dispatcher who owns the truck record (from week 11)      |
+| user         | relation     | the dispatcher who owns the truck record (from stage 11, taken from the JWT) |
 | driver       | text         | extra field: name of the driver                              |
 | destination  | text         | extra field: destination city of the current trip            |
 
-Sample data used across all stages:
+Sample data used across all stages (from stage 11, trucks 1–3 belong to Ana and 4–5 to Bogdan):
 
 1. B 101 FLT · Volvo FH16, in transit, refrigerated (driver Ion Popescu, to Berlin)
 2. B 202 FLT · Scania R450, arrived, curtainsider (driver Maria Ionescu, to Cluj-Napoca)
@@ -31,12 +31,13 @@ Needs Docker Desktop (installed and running) and Node.js.
 
 ```bash
 cp .env.example .env && docker compose up -d # once: MariaDB in Docker, port 3306
-cp backend/.env.example backend/.env         # once: same DB_* values as .env
+cp backend/.env.example backend/.env         # once: same DB_* values as .env, own JWT_SECRET
 cd backend && npm install && npm run dev     # terminal 1: the API, http://localhost:3001
 cd frontend && npm install && npm run dev    # terminal 2: the app, http://localhost:5173
 ```
 
-Then open the address printed in the second terminal (http://localhost:5173).
+Then open the address printed in the second terminal (http://localhost:5173) and log in with a
+demo account: `ana@fleettrack.local` or `bogdan@fleettrack.local`, password `parola123`.
 The API address is read from `VITE_API_URL` (see `frontend/.env.example`); the default is http://localhost:3001.
 The stage 1–2 static files (HTML mockup, CSS, `tiruri.js`) are kept in `mockup/`.
 
@@ -52,6 +53,7 @@ The stage 1–2 static files (HTML mockup, CSS, `tiruri.js`) are kept in `mockup
 | Claude | stage 6: reading the stage guide, `db.json` with five trucks, the `api` script with json-server 0.17.4, `api.js` with `fetchTiruri` and the URL from `VITE_API_URL`, loading the list with `useEffect` and the loading / error states, testing with the API stopped and with `--delay 4000` |
 | Claude | stage 7: reading the stage guide, the shared `request` function and the CRUD functions in `api.js`, the controlled `TirForm` with validation, saving add / toggle / delete on the server, `tw.json` and the `data-testid` attributes, testing with the API stopped and with `--delay` |
 | Claude | stage 9: reading the stage guide, the Express backend (`app.js` / `server.js`, the `/tiruri` router, server side validation with a whitelist of fields, CORS, 404 and error handlers), reading `{ error }` in `api.js`, removing json-server, testing with curl and in the browser |
+| Claude | stage 11: reading the stage guide, register / login with bcrypt and JWT, the `requireAuth` middleware, `req.user.id` in every query, two demo dispatchers, `AuthContext`, `ProtectedRoute`, the login and register pages, the user box and logout in the sidebar, testing the ownership rules with curl and in the browser with two users |
 | Claude | stage 10: reading the stage guide, MariaDB in Docker Compose, `schema.sql` with three tables and foreign keys, the `mysql2` pool and `.env`, parameterized queries and the `LEFT JOIN` with `categorii`, the reusable `TirForm` for add and edit, edit / delete on the detail page, testing on a real MariaDB with curl and in the browser |
 | Claude | stage 8: reading the stage guide, React Router (`BrowserRouter`, the route map, `Layout` with `NavLink` and `Outlet`), the detail page with `useParams` and `fetchTir`, the about and 404 pages, splitting `App.css` into `index.css` and CSS Modules, testing the routes and the `data-testid` attributes |
 
@@ -294,6 +296,50 @@ there), 400 "Id invalid". Data in the database:
 
     docker compose exec db mariadb -u fleettrack -p fleettrack -t -e "SELECT t.id, t.name, t.arrived, c.nume AS category FROM tiruri t LEFT JOIN categorii c ON c.id = t.categorie_id"
 
+## Stage 11: authentication
+
+Register and login with hashed passwords and JWT. Every truck belongs to a dispatcher, and the
+user id always comes from the token, never from the request body. Demo accounts:
+`ana@fleettrack.local` (trucks 1–3) and `bogdan@fleettrack.local` (trucks 4–5), password `parola123`.
+
+    cd backend && npm install                   # adds bcryptjs and jsonwebtoken
+    node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"   # put it in backend/.env as JWT_SECRET
+    docker compose down -v && docker compose up -d                            # reload schema.sql with the demo users
+
+- `backend/src/routes/auth.js`: `POST /auth/register` (`nume`, `email`, `parola`; 400 for invalid
+  data, 409 for an email already used, 201 with `{ token, user }`), `POST /auth/login` (401 with the same
+  message "Email sau parolă greșită" for a wrong password and for an unknown email), `GET /auth/me`.
+  Passwords are stored only as a bcrypt hash (cost 10); the hash never goes back to the client.
+  The token holds `sub` (user id) and `email`, is signed with `JWT_SECRET` and expires after
+  `JWT_EXPIRES_IN` (2h).
+- `backend/src/middleware/auth.js`: `requireAuth` reads `Authorization: Bearer <token>`, verifies it
+  and sets `req.user`; otherwise 401. In `app.js` it stands in front of `/tiruri`; `/categorii` stays public.
+- `backend/src/routes/tiruri.js`: `DEMO_USER_ID` is gone, every query uses `req.user.id`. Another
+  dispatcher's truck answers 404 (not 403) on GET, PATCH and DELETE, so its existence is not confirmed.
+  A `user_id` sent by the client is ignored.
+- `server.js` refuses to start if `JWT_SECRET` is missing or shorter than 32 characters.
+- Frontend: `api.js` keeps the token in `localStorage` and sends it with every request; a 401 on a
+  protected route logs the user out. `auth/AuthContext.jsx` holds the current user (checked with
+  `/auth/me` on page load, so a refresh keeps the session), `auth/ProtectedRoute.jsx` sends visitors to
+  `/login` and remembers the page they asked for. New pages `/login` and `/register`; the sidebar shows
+  the dispatcher's name and the "Ieșire" button (`data-testid="logout"`), or the login links for visitors.
+  Trade-off: a token in `localStorage` can be read by any script running in the page; real apps prefer
+  httpOnly cookies.
+
+Checks with curl (Git Bash), with the API running:
+
+    TOKEN=$(curl -s -X POST localhost:3001/auth/login -H "Content-Type: application/json" \
+      -d '{"email":"ana@fleettrack.local","parola":"parola123"}' | node -pe "JSON.parse(require('fs').readFileSync(0)).token")
+    curl -s -w ' -> %{http_code}\n' localhost:3001/tiruri                                         # 401
+    curl -s -w ' -> %{http_code}\n' -H "Authorization: Bearer $TOKEN" localhost:3001/tiruri       # Ana's 3 trucks
+    curl -s -w ' -> %{http_code}\n' -H "Authorization: Bearer $TOKEN" localhost:3001/tiruri/4     # Bogdan's: 404
+    curl -s -w ' -> %{http_code}\n' -X DELETE -H "Authorization: Bearer $TOKEN" localhost:3001/tiruri/4   # 404
+    curl -s -w ' -> %{http_code}\n' -X POST localhost:3001/auth/login -H "Content-Type: application/json" \
+      -d '{"email":"ana@fleettrack.local","parola":"gresita"}'                                    # 401
+    docker compose exec db mariadb -u fleettrack -p fleettrack -t -e "SELECT id, email, parola_hash FROM users"
+
+The stage 10 curl commands above now need `-H "Authorization: Bearer $TOKEN"` for `/tiruri`.
+
 ## Status
 
 - [x] Stage 1: static mockup
@@ -306,7 +352,8 @@ there), 400 "Id invalid". Data in the database:
 - [x] Stage 8: routing and detail page
 - [x] Stage 9: own backend with Express
 - [x] Stage 10: MariaDB and full CRUD
-- [ ] Stage 11: authentication with JWT
+- [x] Stage 11: authentication with JWT
+- [ ] Stage 12: Docker Compose
 
 ## Stage 1 checklist
 

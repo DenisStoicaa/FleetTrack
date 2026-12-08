@@ -1,7 +1,9 @@
 // Cadrul comun tuturor paginilor: bara laterală (marca, navigația, ceasul dispeceratului,
-// tema) și subsolul. Pagina curentă se desenează în locul lui <Outlet />.
+// tema, dispecerul autentificat) și subsolul. Pagina curentă se desenează în locul lui <Outlet />.
 import { useEffect, useState } from "react";
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext.jsx";
+import { initiale } from "../format.js";
 import styles from "./Layout.module.css";
 
 // Tema de pornire: cea salvată (pusă pe <html> de scriptul din index.html), altfel a sistemului
@@ -20,6 +22,8 @@ function navClass({ isActive }) {
 }
 
 export default function Layout() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const [tema, setTema] = useState(temaInitiala);
   const [acum, setAcum] = useState(() => new Date());
 
@@ -41,6 +45,11 @@ export default function Layout() {
     }
   }
 
+  function handleLogout() {
+    logout();
+    navigate("/login");
+  }
+
   return (
     <div className={styles.shell}>
       <aside className={styles.sidebar}>
@@ -55,16 +64,52 @@ export default function Layout() {
         </Link>
 
         <nav className={styles.nav} data-testid="nav" aria-label="Navigare principală">
-          {/* end: potrivire exactă, altfel "/" ar fi activ pe toate paginile */}
-          <NavLink to="/" end className={navClass}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>
-            Flotă
-          </NavLink>
+          {/* flota apare doar pentru dispecerii autentificați */}
+          {user && (
+            /* end: potrivire exactă, altfel "/" ar fi activ pe toate paginile */
+            <NavLink to="/" end className={navClass}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>
+              Flotă
+            </NavLink>
+          )}
           <NavLink to="/despre" className={navClass}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>
             Despre
           </NavLink>
+          {!user && (
+            <>
+              <NavLink to="/login" className={navClass}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" /></svg>
+                Autentificare
+              </NavLink>
+              <NavLink to="/register" className={navClass}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4" /><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6" /></svg>
+                Cont nou
+              </NavLink>
+            </>
+          )}
         </nav>
+
+        {/* dispecerul autentificat (din AuthContext) și ieșirea din cont */}
+        {user && (
+          <div className={styles.user}>
+            <span className={styles.userAvatar} aria-hidden="true">{initiale(user.nume)}</span>
+            <span className={styles.userText}>
+              <span className={styles.userName} data-testid="user-name">{user.nume}</span>
+              <span className={styles.userEmail}>{user.email}</span>
+            </span>
+            <button
+              type="button"
+              className={styles.logout}
+              onClick={handleLogout}
+              data-testid="logout"
+              title="Ieșire din cont"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg>
+              <span className={styles.logoutLabel}>Ieșire</span>
+            </button>
+          </div>
+        )}
 
         <div className={styles.clock} aria-hidden="true">
           <p className="eyebrow">Ora dispeceratului</p>

@@ -1,4 +1,4 @@
--- Schema FleetTrack, Etapa 10
+-- Schema FleetTrack, Etapele 10–11
 -- Rulează automat la prima pornire a containerului de MariaDB
 -- (montat în /docker-entrypoint-initdb.d prin docker-compose.yml)
 -- Tabela entității este "tiruri"; users și categorii sunt cele din ghid.
@@ -15,7 +15,7 @@ DROP TABLE IF EXISTS tiruri;
 DROP TABLE IF EXISTS categorii;
 DROP TABLE IF EXISTS users;
 
--- Dispecerii; autentificarea vine în Etapa 11
+-- Dispecerii (conturile de utilizator); parola se păstrează doar ca hash bcrypt
 CREATE TABLE users (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   nume VARCHAR(100) NOT NULL,
@@ -51,14 +51,18 @@ CREATE TABLE tiruri (
 -- Date inițiale
 INSERT INTO categorii (id, nume) VALUES (1, 'Domestic'), (2, 'EU'), (3, 'Non-EU');
 
--- Etapa 10: utilizator demo; autentificarea vine în Etapa 11 (parola nu este folosită încă)
-INSERT INTO users (id, nume, email, parola_hash)
-VALUES (1, 'Dispecer Demo', 'demo@fleettrack.local', 'not-set-until-s11');
+-- Dispeceri demo, parola pentru amândoi: parola123 (hash bcrypt, cost 10)
+INSERT INTO users (id, nume, email, parola_hash) VALUES
+  (1, 'Ana Demo', 'ana@fleettrack.local',
+   '$2b$10$OZqUofj/NKLt0v3IBRSEGedO7Kru6z3YXlCLl3MP37IgQ2oszmsAG'),
+  (2, 'Bogdan Demo', 'bogdan@fleettrack.local',
+   '$2b$10$OZqUofj/NKLt0v3IBRSEGedO7Kru6z3YXlCLl3MP37IgQ2oszmsAG');
 
--- Cele cinci tiruri din README (categorie: 1 Domestic, 2 EU, 3 Non-EU)
+-- Cele cinci tiruri din README, împărțite între cei doi dispeceri, ca separarea
+-- datelor să se vadă (categorie: 1 Domestic, 2 EU, 3 Non-EU)
 INSERT INTO tiruri (user_id, categorie_id, name, driver, destination, trailerType, arrived) VALUES
   (1, 2, 'B 101 FLT · Volvo FH16', 'Ion Popescu', 'Berlin', 'refrigerated', FALSE),
   (1, 1, 'B 202 FLT · Scania R450', 'Maria Ionescu', 'Cluj-Napoca', 'curtainsider', TRUE),
   (1, 3, 'CJ 303 FLT · DAF XF', 'Andrei Georgescu', 'Istanbul', 'tanker', FALSE),
-  (1, 2, 'BV 404 FLT · Mercedes Actros', 'Elena Dumitrescu', 'Viena', 'curtainsider', FALSE),
-  (1, 1, 'TM 505 FLT · MAN TGX', 'Mihai Stan', 'Constanța', 'refrigerated', TRUE);
+  (2, 2, 'BV 404 FLT · Mercedes Actros', 'Elena Dumitrescu', 'Viena', 'curtainsider', FALSE),
+  (2, 1, 'TM 505 FLT · MAN TGX', 'Mihai Stan', 'Constanța', 'refrigerated', TRUE);
