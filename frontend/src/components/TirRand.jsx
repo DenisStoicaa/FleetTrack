@@ -53,7 +53,8 @@ export default function TirRand({ tir, pozitie, onToggle, onDelete, onSelect }) 
           </svg>
           {ETICHETE_REMORCA[tir.trailerType]}
         </span>
-        <span className="tag">{tir.category}</span>
+        {/* numele rutei vine din tabela categorii, prin JOIN; poate lipsi */}
+        {tir.category && <span className="tag">{tir.category}</span>}
       </div>
 
       <label className={`switch ${styles.toggle}`}>

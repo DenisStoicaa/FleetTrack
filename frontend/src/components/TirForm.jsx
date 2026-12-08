@@ -1,9 +1,10 @@
-// Formularul de adăugare a unui tir. Formular controlat: state-ul React este
-// sursa de adevăr pentru fiecare câmp. Nu apelează fetch: validează, transmite
-// datele prin onAdd și afișează eroarea, dacă apare. Deasupra câmpurilor, o
-// previzualizare arată tirul așa cum va apărea în flotă, pe măsură ce se scrie.
+// Formularul unui tir, folosit și la adăugare (pagina flotei), și la editare (pagina
+// de detaliu). Formular controlat: state-ul React este sursa de adevăr pentru fiecare
+// câmp. Nu apelează fetch: validează, transmite datele prin onSubmit și afișează
+// eroarea, dacă apare. Deasupra câmpurilor, o previzualizare arată tirul așa cum
+// va apărea în flotă, pe măsură ce se scrie.
 import { useState } from "react";
-import { CATEGORII, ETICHETE_REMORCA, FOTO_REMORCA, REMORCI } from "../constants.js";
+import { ETICHETE_CATEGORIE, ETICHETE_REMORCA, FOTO_REMORCA, REMORCI } from "../constants.js";
 import { numarSiModel } from "../format.js";
 import styles from "./TirForm.module.css";
 
@@ -15,20 +16,45 @@ const NUME_PERSOANA = /^[\p{L}][\p{L} .'-]*$/u;
 const GOL = {
   name: "",
   trailerType: "refrigerated",
-  category: "Domestic",
+  categorie_id: null,
   driver: "",
   destination: "",
+  arrived: false,
 };
 
-export default function TirForm({ onAdd }) {
-  const [valori, setValori] = useState(GOL);
+// din tirul primit (care are și id, category, created_at) se păstrează doar câmpurile formularului
+function valoriDin(tir) {
+  return {
+    name: tir.name ?? GOL.name,
+    trailerType: tir.trailerType ?? GOL.trailerType,
+    categorie_id: tir.categorie_id ?? GOL.categorie_id,
+    driver: tir.driver ?? GOL.driver,
+    destination: tir.destination ?? GOL.destination,
+    arrived: tir.arrived ?? GOL.arrived,
+  };
+}
+
+export default function TirForm({
+  categorii = [],
+  initial = GOL,
+  onSubmit,
+  submitLabel = "Adaugă tirul",
+  resetDupaSalvare = true,
+  arataStatus = false,
+}) {
+  const [valori, setValori] = useState(() => valoriDin(initial));
   const [eroare, setEroare] = useState("");
   const [campGresit, setCampGresit] = useState(null); // câmpul marcat cu aria-invalid
   const [trimite, setTrimite] = useState(false);
+  const editare = initial !== GOL;
 
-  // Un singur onChange pentru toate câmpurile, după atributul name
+  // Un singur onChange pentru câmpurile text și pentru remorcă, după atributul name
   function handleChange(e) {
     const { name, value } = e.target;
+    schimba(name, value);
+  }
+
+  function schimba(name, value) {
     setValori((prev) => ({ ...prev, [name]: value }));
     // câmpul corectat nu mai e marcat greșit
     if (name === campGresit) {
@@ -64,15 +90,15 @@ export default function TirForm({ onAdd }) {
     setCampGresit(null);
     setTrimite(true);
     try {
-      await onAdd({
+      await onSubmit({
         name: valori.name.trim(),
-        arrived: false,
+        arrived: valori.arrived,
         trailerType: valori.trailerType,
-        category: valori.category,
+        categorie_id: valori.categorie_id,
         driver: valori.driver.trim(),
         destination: valori.destination.trim(),
       });
-      setValori(GOL); // golirea doar după o salvare reușită
+      if (resetDupaSalvare) setValori(GOL); // golirea doar după o salvare reușită
     } catch (err) {
       setEroare(`Nu am putut salva tirul: ${err.message}`);
     } finally {
@@ -132,15 +158,19 @@ export default function TirForm({ onAdd }) {
         </label>
         <label>
           Rută
+          {/* valorile din select sunt text; se convertesc înapoi în număr sau null */}
           <select
-            name="category"
-            value={valori.category}
-            onChange={handleChange}
-            data-testid="form-category"
+            name="categorie_id"
+            value={valori.categorie_id ?? ""}
+            onChange={(e) =>
+              schimba("categorie_id", e.target.value === "" ? null : Number(e.target.value))
+            }
+            data-testid="form-categorie_id"
           >
-            {CATEGORII.map((c) => (
-              <option key={c.value} value={c.value}>
-                {c.label}
+            <option value="">Fără rută</option>
+            {categorii.map((c) => (
+              <option key={c.id} value={c.id}>
+                {ETICHETE_CATEGORIE[c.nume] ?? c.nume}
               </option>
             ))}
           </select>
@@ -175,6 +205,20 @@ export default function TirForm({ onAdd }) {
         />
       </label>
 
+      {/* starea cursei se schimbă din formular doar la editare */}
+      {arataStatus && (
+        <label className={`switch ${styles.checkbox}`}>
+          <input
+            type="checkbox"
+            name="arrived"
+            checked={valori.arrived}
+            onChange={(e) => schimba("arrived", e.target.checked)}
+            data-testid="form-arrived"
+          />
+          <span>Sosit la destinație</span>
+        </label>
+      )}
+
       {eroare && (
         <p className="error" role="alert" data-testid="form-error">
           {eroare}
@@ -189,8 +233,10 @@ export default function TirForm({ onAdd }) {
           </>
         ) : (
           <>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-            Adaugă tirul
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d={editare ? "M5 12l5 5L20 7" : "M12 5v14M5 12h14"} />
+            </svg>
+            {submitLabel}
           </>
         )}
       </button>

@@ -73,6 +73,24 @@
   color: var(--muted);
 }
 
+/* Etapa 10: rândul cu comutatorul „Sosit”, pe o singură linie, nu pe coloană */
+.form .checkbox {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+}
+
+/* comutatorul global .switch, fără stilul câmpurilor text de mai jos */
+.form .checkbox input[type="checkbox"] {
+  width: 38px;
+  padding: 0;
+  border: 0;
+  background: var(--switch-off);
+}
+
+.form .checkbox input[type="checkbox"]:checked { background: var(--done); }
+
 .labelRow {
   display: flex;
   justify-content: space-between;
@@ -182,6 +200,7 @@
   .form > label:first-of-type { grid-column: 2 / -1; }
   .row { grid-column: 2 / -1; }
   .form > :global(.error),
+  .form > .checkbox,
   .form > button { grid-column: 2 / -1; }
 }
 

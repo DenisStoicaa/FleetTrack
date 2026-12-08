@@ -8,7 +8,7 @@ import TirForm from "../components/TirForm.jsx";
 import Toasts from "../components/Toasts.jsx";
 import CountUp from "../components/CountUp.jsx";
 import HartaFlotei from "../components/HartaFlotei.jsx";
-import { createTir, deleteTir, fetchTiruri, updateTir } from "../api.js";
+import { createTir, deleteTir, fetchCategorii, fetchTiruri, updateTir } from "../api.js";
 import { REMORCI, ICONITE_REMORCA } from "../constants.js";
 import { numarSiModel } from "../format.js";
 import { formatKm, rezumatTraseu } from "../traseu.js";
@@ -34,6 +34,7 @@ function vedereInitiala() {
 export default function TiruriPage() {
   // Lista pornește goală: datele vin de la server (API-ul Express din backend/)
   const [tiruri, setTiruri] = useState([]);
+  const [categorii, setCategorii] = useState([]); // pentru select-ul „Rută” din formular
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   // tirul deschis pe hartă: doar id-ul, datele se iau mereu din listă
@@ -60,8 +61,12 @@ export default function TiruriPage() {
 
     async function load() {
       try {
-        const data = await fetchTiruri();
-        if (!ignore) setTiruri(data);
+        // cele două cereri pleacă în paralel
+        const [dateTiruri, dateCategorii] = await Promise.all([fetchTiruri(), fetchCategorii()]);
+        if (!ignore) {
+          setTiruri(dateTiruri);
+          setCategorii(dateCategorii);
+        }
       } catch (err) {
         if (!ignore) setError(`Nu am putut încărca flota: ${err.message}. Rulează npm run dev în backend/?`);
       } finally {
@@ -156,7 +161,9 @@ export default function TiruriPage() {
   // Valori derivate: se recalculează din listă la fiecare randare, nu stau în state
   const inTranzit = tiruri.filter((t) => !t.arrived).length;
   const sosite = tiruri.length - inTranzit;
-  const internationale = tiruri.filter((t) => t.category !== "Domestic").length;
+  // tirurile fără rută (categorie ștearsă sau nealeasă) nu sunt nici interne, nici internaționale
+  const eInternational = (t) => t.category === "EU" || t.category === "Non-EU";
+  const internationale = tiruri.filter(eInternational).length;
   const kmRamasi = tiruri.reduce((s, t) => s + (t.arrived ? 0 : rezumatTraseu(t, progres(t))?.ramas ?? 0), 0);
   const procentSosite = tiruri.length ? Math.round((sosite / tiruri.length) * 100) : 0;
   const selectat = tiruri.find((t) => t.id === selectatId);
@@ -169,7 +176,7 @@ export default function TiruriPage() {
     .filter((t) => {
       if (stare === "tranzit") return !t.arrived;
       if (stare === "sosite") return t.arrived;
-      if (stare === "intl") return t.category !== "Domestic";
+      if (stare === "intl") return eInternational(t);
       return true;
     })
     .filter((t) => remorca === "toate" || t.trailerType === remorca)
@@ -346,7 +353,7 @@ export default function TiruriPage() {
               <p className="panel-hint">Apare în flotă după ce serverul confirmă salvarea.</p>
             </div>
           </div>
-          <TirForm onAdd={handleAdd} />
+          <TirForm categorii={categorii} onSubmit={handleAdd} />
         </section>
       </aside>
 

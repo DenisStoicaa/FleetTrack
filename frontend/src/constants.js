@@ -7,6 +7,8 @@ export const REMORCI = [
   { value: "tanker", label: "Cisternă" },
 ];
 
+// Din Etapa 10 categoriile vin de la server (GET /categorii, tabela categorii);
+// aici rămân doar etichetele afișate pentru numele lor.
 export const CATEGORII = [
   { value: "Domestic", label: "Domestic (intern)" },
   { value: "EU", label: "EU" },

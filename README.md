@@ -10,7 +10,7 @@ Dispatchers see every truck in the fleet, its trailer type and whether it is sti
 | name         | text         | plate number + model (e.g. "B 101 FLT · Volvo FH16"), required, max 100 chars |
 | arrived      | boolean      | toggled from the list: in transit (false) / arrived (true), default false |
 | trailerType  | fixed values | refrigerated, curtainsider, tanker                           |
-| category     | relation     | Domestic, EU, Non-EU (route type)                            |
+| category     | relation     | Domestic, EU, Non-EU (route type), table `categorii`, may be empty |
 | user         | relation     | the dispatcher who owns the truck record (from week 11)      |
 | driver       | text         | extra field: name of the driver                              |
 | destination  | text         | extra field: destination city of the current trip            |
@@ -23,11 +23,15 @@ Sample data used across all stages:
 4. BV 404 FLT · Mercedes Actros, in transit, curtainsider (driver Elena Dumitrescu, to Viena), added in stage 6
 5. TM 505 FLT · MAN TGX, arrived, refrigerated (driver Mihai Stan, to Constanța), added in stage 6
 
-From stage 9 the data is served by our own Express API in `backend/` (kept in memory until stage 10).
+From stage 9 the data is served by our own Express API in `backend/`; from stage 10 it is stored in MariaDB (Docker).
 
 ## How to run
 
+Needs Docker Desktop (installed and running) and Node.js.
+
 ```bash
+cp .env.example .env && docker compose up -d # once: MariaDB in Docker, port 3306
+cp backend/.env.example backend/.env         # once: same DB_* values as .env
 cd backend && npm install && npm run dev     # terminal 1: the API, http://localhost:3001
 cd frontend && npm install && npm run dev    # terminal 2: the app, http://localhost:5173
 ```
@@ -48,6 +52,7 @@ The stage 1–2 static files (HTML mockup, CSS, `tiruri.js`) are kept in `mockup
 | Claude | stage 6: reading the stage guide, `db.json` with five trucks, the `api` script with json-server 0.17.4, `api.js` with `fetchTiruri` and the URL from `VITE_API_URL`, loading the list with `useEffect` and the loading / error states, testing with the API stopped and with `--delay 4000` |
 | Claude | stage 7: reading the stage guide, the shared `request` function and the CRUD functions in `api.js`, the controlled `TirForm` with validation, saving add / toggle / delete on the server, `tw.json` and the `data-testid` attributes, testing with the API stopped and with `--delay` |
 | Claude | stage 9: reading the stage guide, the Express backend (`app.js` / `server.js`, the `/tiruri` router, server side validation with a whitelist of fields, CORS, 404 and error handlers), reading `{ error }` in `api.js`, removing json-server, testing with curl and in the browser |
+| Claude | stage 10: reading the stage guide, MariaDB in Docker Compose, `schema.sql` with three tables and foreign keys, the `mysql2` pool and `.env`, parameterized queries and the `LEFT JOIN` with `categorii`, the reusable `TirForm` for add and edit, edit / delete on the detail page, testing on a real MariaDB with curl and in the browser |
 | Claude | stage 8: reading the stage guide, React Router (`BrowserRouter`, the route map, `Layout` with `NavLink` and `Outlet`), the detail page with `useParams` and `fetchTir`, the about and 404 pages, splitting `App.css` into `index.css` and CSS Modules, testing the routes and the `data-testid` attributes |
 
 Details per stage: see the [ai-log/](ai-log/) folder.
@@ -238,6 +243,57 @@ Quick check with curl (Git Bash):
 
 Expected: 200, 201, 200, 400, 404, 204.
 
+## Stage 10: MariaDB and full CRUD
+
+MariaDB runs in Docker. Data lives in three tables (`users`, `categorii`, `tiruri`), with
+foreign keys, parameterized queries and a JOIN that brings the route name with every truck.
+Editing and deleting are done on the detail page, so CRUD is complete.
+
+    cp .env.example .env                    # then change the passwords
+    docker compose up -d                    # first start runs database/schema.sql
+    cd backend && cp .env.example .env      # same DB_USER / DB_PASSWORD / DB_NAME / DB_PORT
+    npm install && npm run dev              # "Conectat la MariaDB", then the API on 3001
+
+- `docker-compose.yml`: `mariadb:11.4`, container `fleettrack-db`, port 3306, volume `db_data`
+  (data survives `docker compose down`), `database/schema.sql` mounted in
+  `docker-entrypoint-initdb.d` (runs only on an empty volume), healthcheck. The database and the
+  app user `fleettrack` are created from `.env`; the app never connects as root.
+  `docker compose down -v` + `up -d` resets the database to the sample data.
+- `database/schema.sql`: `users` (demo dispatcher id 1 until stage 11), `categorii`
+  (Domestic, EU, Non-EU) and `tiruri` with `trailerType ENUM('refrigerated', 'curtainsider', 'tanker')`,
+  `arrived BOOLEAN`, `user_id` → `users` `ON DELETE CASCADE`, `categorie_id` → `categorii`
+  `ON DELETE SET NULL`; starts with `SET NAMES utf8mb4` and the five sample trucks.
+- `backend/src/db.js`: the `mysql2` connection pool, settings from `backend/.env` (loaded by
+  `dotenv` in `server.js`); `server.js` runs `SELECT 1` and stops with a clear message if the
+  database does not answer.
+- `backend/src/routes/tiruri.js`: every query uses `?` placeholders (no SQL built from client values)
+  and `AND user_id = ?`. `SELECT_TIR` is the `LEFT JOIN` with `categorii`; the route name comes back as
+  `category`, next to `categorie_id`. After INSERT / UPDATE the truck is read again with the JOIN.
+  `arrived` is turned from 0 / 1 into a boolean. PATCH builds `SET` only from the field names accepted
+  by `valideazaTir`.
+- `backend/src/routes/categorii.js`: `GET /categorii`. In `app.js` a missing category
+  (`ER_NO_REFERENCED_ROW_2`) becomes 400 "Categoria nu există" instead of 500.
+- Frontend: `fetchCategorii` in `api.js`; `TirForm` takes `categorii`, `initial`, `onSubmit`,
+  `submitLabel`, `resetDupaSalvare`, `arataStatus` and is used both for adding and for editing; the
+  "Rută" select sends `categorie_id` (number or `null`). The detail page has "Editează" (same form,
+  with the "Sosit" switch, "Salvează" sends PATCH) and "Șterge" (confirm, DELETE, back to the fleet).
+  New `data-testid`: `form-categorie_id`, `form-arrived`, `detail-edit`, `detail-delete`;
+  `tw.json` has `"categories": "categorii"` and `categorie_id` in `sample`.
+
+Checks with curl (Git Bash), with the API running:
+
+    curl -s -w ' -> %{http_code}\n' http://localhost:3001/categorii
+    curl -s -w ' -> %{http_code}\n' -X POST http://localhost:3001/tiruri -H "Content-Type: application/json" \
+      -d '{"name":"Lab","categorie_id":99,"driver":"Ana","destination":"Iasi"}'
+    curl -s -w ' -> %{http_code}\n' -X POST http://localhost:3001/tiruri -H "Content-Type: application/json" \
+      -d "{\"name\":\"x'); DROP TABLE tiruri; --\",\"driver\":\"Ana\",\"destination\":\"Iasi\"}"
+    curl -s -w ' -> %{http_code}\n' "http://localhost:3001/tiruri/1%20OR%201=1"
+
+Expected: 200, 400 "Categoria nu există", 201 (the title is saved as plain text, the table is still
+there), 400 "Id invalid". Data in the database:
+
+    docker compose exec db mariadb -u fleettrack -p fleettrack -t -e "SELECT t.id, t.name, t.arrived, c.nume AS category FROM tiruri t LEFT JOIN categorii c ON c.id = t.categorie_id"
+
 ## Status
 
 - [x] Stage 1: static mockup
@@ -249,7 +305,8 @@ Expected: 200, 201, 200, 400, 404, 204.
 - [x] Stage 7: form and validation
 - [x] Stage 8: routing and detail page
 - [x] Stage 9: own backend with Express
-- [ ] Stage 10: MariaDB and full CRUD
+- [x] Stage 10: MariaDB and full CRUD
+- [ ] Stage 11: authentication with JWT
 
 ## Stage 1 checklist
 

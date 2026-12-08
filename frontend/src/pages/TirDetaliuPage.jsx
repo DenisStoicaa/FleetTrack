@@ -1,10 +1,12 @@
 // Pagina unui singur tir (/tiruri/:id): citește id-ul din adresă și cere de la server
 // exact acel tir. Arată ce nu încape în card: modelul, ruta, id-ul și traseul pe hartă;
-// starea „sosit” se poate schimba și de aici.
+// starea „sosit” se poate schimba și de aici. Din Etapa 10 tirul se poate și modifica
+// (același TirForm ca la adăugare, în modul editare) sau șterge.
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import TirForm from "../components/TirForm.jsx";
 import TirTraseu from "../components/TirTraseu.jsx";
-import { fetchTir, updateTir } from "../api.js";
+import { deleteTir, fetchCategorii, fetchTir, updateTir } from "../api.js";
 import {
   ETICHETE_CATEGORIE,
   ETICHETE_REMORCA,
@@ -17,7 +19,10 @@ import styles from "./TirDetaliuPage.module.css";
 
 export default function TirDetaliuPage() {
   const { id } = useParams(); // text din URL, de exemplu "3"
+  const navigate = useNavigate();
   const [tir, setTir] = useState(null);
+  const [categorii, setCategorii] = useState([]);
+  const [editare, setEditare] = useState(false); // afișare sau formular
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [eroareSalvare, setEroareSalvare] = useState(null);
@@ -27,10 +32,12 @@ export default function TirDetaliuPage() {
   // Se reîncarcă dacă se schimbă id-ul din adresă (de exemplu cu Înapoi / Înainte)
   useEffect(() => {
     let ignore = false;
-    fetchTir(id)
-      .then((data) => {
+    // tirul și categoriile (pentru select-ul din formular) pleacă în paralel
+    Promise.all([fetchTir(id), fetchCategorii()])
+      .then(([dateTir, dateCategorii]) => {
         if (!ignore) {
-          setTir(data);
+          setTir(dateTir);
+          setCategorii(dateCategorii);
           setError(null); // o eroare de la un id anterior nu mai este valabilă
         }
       })
@@ -58,6 +65,29 @@ export default function TirDetaliuPage() {
       setEroareSalvare(`Nu am putut actualiza tirul: ${err.message}`);
     } finally {
       setSalveaza(false);
+    }
+  }
+
+  // „Modifică” din CRUD: PATCH cu valorile din formular, apoi tirul întors de server
+  // (cu numele rutei adus prin JOIN). Eroarea rămâne în formular, care o afișează.
+  async function handleSave(modificari) {
+    const actualizat = await updateTir(tir.id, modificari);
+    // scos din „sosit” sau trimis spre altă destinație: în simulare pleacă într-o cursă nouă
+    if (!actualizat.arrived && (tir.arrived || actualizat.destination !== tir.destination)) {
+      pleacaDinNou(actualizat.id);
+    }
+    setTir(actualizat);
+    setEditare(false);
+    setEroareSalvare(null);
+  }
+
+  async function handleDelete() {
+    if (!window.confirm(`Ștergi tirul „${tir.name}” din flotă?`)) return;
+    try {
+      await deleteTir(tir.id);
+      navigate("/"); // pagina tirului tocmai a dispărut: înapoi la flotă
+    } catch (err) {
+      setEroareSalvare(`Nu am putut șterge tirul: ${err.message}`);
     }
   }
 
@@ -137,59 +167,94 @@ export default function TirDetaliuPage() {
 
       <div className={styles.body}>
         <div className={styles.side}>
-          {/* listă de definiții: denumirea câmpului (dt) și valoarea lui (dd) */}
-          <dl className={`surface ${styles.fields}`} style={{ "--hue": nuanta(tir.id) }}>
-            <div>
-              <dt>Șofer</dt>
-              <dd>
-                <span className="avatar" aria-hidden="true">{initiale(tir.driver)}</span>
-                {tir.driver}
-              </dd>
-            </div>
-            <div>
-              <dt>Destinație</dt>
-              <dd>{tir.destination}</dd>
-            </div>
-            <div>
-              <dt>Remorcă</dt>
-              <dd>
-                <span className={`badge badge-${tir.trailerType}`}>
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d={ICONITE_REMORCA[tir.trailerType]} />
-                  </svg>
-                  {ETICHETE_REMORCA[tir.trailerType]}
-                </span>
-              </dd>
-            </div>
-            <div>
-              <dt>Rută</dt>
-              <dd>{ETICHETE_CATEGORIE[tir.category] ?? tir.category}</dd>
-            </div>
-            <div>
-              <dt>Stare</dt>
-              <dd>{tir.arrived ? "Sosit la destinație" : laDestinatie ? "La destinație, de confirmat" : "În tranzit"}</dd>
-            </div>
-            <div>
-              <dt>ID</dt>
-              <dd className={styles.mono}>{tir.id}</dd>
-            </div>
-          </dl>
+          {editare ? (
+            <section className={`panel surface ${styles.editBox}`} aria-labelledby="editare-titlu">
+              <h2 id="editare-titlu" className={styles.editTitle}>Editează tirul</h2>
+              {/* același formular ca la adăugare, pornit cu valorile tirului */}
+              <TirForm
+                categorii={categorii}
+                initial={tir}
+                onSubmit={handleSave}
+                submitLabel="Salvează"
+                resetDupaSalvare={false}
+                arataStatus
+              />
+              <button type="button" className={styles.cancel} onClick={() => setEditare(false)}>
+                Renunță
+              </button>
+            </section>
+          ) : (
+            <>
+              {/* listă de definiții: denumirea câmpului (dt) și valoarea lui (dd) */}
+              <dl className={`surface ${styles.fields}`} style={{ "--hue": nuanta(tir.id) }}>
+                <div>
+                  <dt>Șofer</dt>
+                  <dd>
+                    <span className="avatar" aria-hidden="true">{initiale(tir.driver)}</span>
+                    {tir.driver}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Destinație</dt>
+                  <dd>{tir.destination}</dd>
+                </div>
+                <div>
+                  <dt>Remorcă</dt>
+                  <dd>
+                    <span className={`badge badge-${tir.trailerType}`}>
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d={ICONITE_REMORCA[tir.trailerType]} />
+                      </svg>
+                      {ETICHETE_REMORCA[tir.trailerType]}
+                    </span>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Rută</dt>
+                  <dd>{tir.category ? ETICHETE_CATEGORIE[tir.category] ?? tir.category : "Fără rută"}</dd>
+                </div>
+                <div>
+                  <dt>Stare</dt>
+                  <dd>{tir.arrived ? "Sosit la destinație" : laDestinatie ? "La destinație, de confirmat" : "În tranzit"}</dd>
+                </div>
+                <div>
+                  <dt>ID</dt>
+                  <dd className={styles.mono}>{tir.id}</dd>
+                </div>
+              </dl>
 
-          <div className={`surface ${styles.toggleBox} ${tir.arrived ? styles.toggleDone : ""}`}>
-            <label className="switch">
-              <input type="checkbox" checked={tir.arrived} onChange={handleToggle} disabled={salveaza} />
-              <span>Sosit la destinație</span>
-            </label>
-            <span className={styles.toggleHint}>
-              {salveaza ? "Se salvează…" : tir.arrived ? "Cursa este încheiată." : "Bifează când tirul a ajuns."}
-            </span>
-            {eroareSalvare && <p className="error" role="alert">{eroareSalvare}</p>}
-          </div>
+              <div className={`surface ${styles.toggleBox} ${tir.arrived ? styles.toggleDone : ""}`}>
+                <label className="switch">
+                  <input type="checkbox" checked={tir.arrived} onChange={handleToggle} disabled={salveaza} />
+                  <span>Sosit la destinație</span>
+                </label>
+                <span className={styles.toggleHint}>
+                  {salveaza ? "Se salvează…" : tir.arrived ? "Cursa este încheiată." : "Bifează când tirul a ajuns."}
+                </span>
+                {eroareSalvare && (
+                  <p className="error" role="alert" data-testid="error">
+                    {eroareSalvare}
+                  </p>
+                )}
+              </div>
+
+              <div className={styles.actions}>
+                <button type="button" className="btn-ghost" onClick={() => setEditare(true)} data-testid="detail-edit">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" /></svg>
+                  Editează
+                </button>
+                <button type="button" className="btn-danger" onClick={handleDelete} data-testid="detail-delete">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
+                  Șterge
+                </button>
+              </div>
+            </>
+          )}
         </div>
 
         <section className={`surface ${styles.mapBox}`} aria-labelledby="harta-titlu">
           <h2 id="harta-titlu" className={styles.mapTitle}>Poziția pe hartă</h2>
-          <TirTraseu key={String(tir.arrived)} tir={tir} />
+          <TirTraseu key={`${tir.arrived}-${tir.destination}`} tir={tir} />
         </section>
       </div>
     </section>

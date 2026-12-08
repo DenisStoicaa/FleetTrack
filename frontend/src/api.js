@@ -45,3 +45,8 @@ export function updateTir(id, changes) {
 export function deleteTir(id) {
   return request(`/tiruri/${id}`, { method: "DELETE" });
 }
+
+// GET /categorii: tipurile de rută (Domestic, EU, Non-EU) din tabela categorii
+export function fetchCategorii() {
+  return request("/categorii");
+}

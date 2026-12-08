@@ -233,3 +233,40 @@
   .hero, .heroBody { min-height: 260px; }
   .heroBody { padding: 18px; }
 }
+
+/* Etapa 10: butoanele Editează / Șterge și formularul de editare */
+.actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.editBox {
+  display: grid;
+  gap: 12px;
+  animation: rise 0.35s var(--ease) both;
+}
+
+.editTitle {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.cancel {
+  width: 100%;
+  padding: 9px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.cancel:hover {
+  border-color: var(--border-strong);
+  background: var(--accent-soft);
+}

@@ -4,8 +4,9 @@
   "done": "arrived",
   "sample": {
     "trailerType": "tanker",
-    "category": "EU",
+    "categorie_id": 2,
     "driver": "Ana Marinescu",
     "destination": "Budapesta"
-  }
+  },
+  "categories": "categorii"
 }

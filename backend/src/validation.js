@@ -1,8 +1,9 @@
 // Validare pe server: datele de la client nu sunt niciodată de încredere.
-// Valorile fixe sunt identice cu cele din frontend/src/constants.js,
-// iar limitele cu cele din frontend/src/components/TirForm.jsx.
+// Valorile fixe sunt identice cu ENUM-ul din database/schema.sql și cu
+// frontend/src/constants.js, iar limitele cu cele din TirForm.jsx.
+// Categoriile (tipul rutei) stau din Etapa 10 în tabela categorii, deci aici
+// se verifică doar forma id-ului; existența lui o verifică cheia străină.
 export const REMORCI = ["refrigerated", "curtainsider", "tanker"];
-export const CATEGORII = ["Domestic", "EU", "Non-EU"];
 const NUME_MAX = 100;
 const TEXT_MAX = 50;
 // numele șoferului: doar litere (cu diacritice), spații, cratimă, punct, apostrof
@@ -50,12 +51,13 @@ export function valideazaTir(body, { partial = false } = {}) {
     }
   }
 
-  if (!partial || body.category !== undefined) {
-    const c = body.category ?? "Domestic";
-    if (!CATEGORII.includes(c)) {
-      erori.push(`category trebuie să fie una din: ${CATEGORII.join(", ")}`);
+  // null sau lipsă înseamnă fără categorie
+  if (!partial || body.categorie_id !== undefined) {
+    const c = body.categorie_id ?? null;
+    if (c !== null && (!Number.isInteger(c) || c <= 0)) {
+      erori.push("categorie_id trebuie să fie un id valid sau null");
     } else {
-      date.category = c;
+      date.categorie_id = c;
     }
   }
 

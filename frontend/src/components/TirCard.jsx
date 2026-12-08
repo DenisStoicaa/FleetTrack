@@ -69,7 +69,8 @@ export default function TirCard({ tir, pozitie, onToggle, onDelete, onSelect }) 
               )}
             </Link>
           </h3>
-          <span className="tag">{tir.category}</span>
+          {/* numele rutei vine din tabela categorii, prin JOIN; poate lipsi */}
+          {tir.category && <span className="tag">{tir.category}</span>}
         </div>
 
         <div className={styles.meta}>
